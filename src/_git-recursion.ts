@@ -25,12 +25,16 @@ export type RecursionOptions = {
 
 type Ctx = RecursionOptions & { subcommand: string }
 
-/** Registers the `-d/--depth`, `-m/--max-children` and `-v/--verbose` options on a command. */
-export function addRecursionOptions (command: Command): Command {
-  return command
+/**
+ * Registers the `-d/--depth` and `-m/--max-children` options on a command, and
+ * `-v/--verbose` too unless `includeVerbose` is set to `false`.
+ */
+export function addRecursionOptions (command: Command, { includeVerbose = true }: { includeVerbose?: boolean } = {}): Command {
+  const withBase = command
     .option('-d, --depth <n>', 'recurse n directory levels deep looking for git repositories', '0')
     .option('-m, --max-children <n>', 'skip a directory holding more than n sub directories (0 disables the limit)', '50')
-    .option('-v, --verbose', 'also report directories that are not git repositories', false)
+  if (!includeVerbose) return withBase
+  return withBase.option('-v, --verbose', 'also report directories that are not git repositories', false)
 }
 
 /**

@@ -9,7 +9,7 @@ program
   .allowUnknownOption(true)
   .allowExcessArguments(true)
   .argument('[args...]', 'arguments forwarded to git pull')
-  .action(async (args: string[] | undefined, options: { depth: string, maxChildren: string, verbose: boolean }) => {
+  .action(async (args: string[] | undefined, options: { depth: string, maxChildren: string }) => {
     const parsed = parseRecursionOptions(options)
     if (parsed === null) {
       console.error(styles.error('--depth and --max-children must be non-negative integers'))
@@ -18,10 +18,11 @@ program
     const code = await recursiveGitCommand('pull', {
       cwd: process.cwd(),
       gitArgs: args ?? [],
-      ...parsed
+      ...parsed,
+      verbose: true
     })
     return process.exit(code)
   })
 
-addRecursionOptions(program)
+addRecursionOptions(program, { includeVerbose: false })
 program.parse(process.argv)
