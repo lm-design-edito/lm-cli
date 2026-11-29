@@ -9,7 +9,7 @@ program
   .allowUnknownOption(true)
   .allowExcessArguments(true)
   .argument('[args...]', 'arguments forwarded to git status')
-  .action(async (args: string[] | undefined, options: { depth: string, maxChildren: string }) => {
+  .action(async (args: string[] | undefined, options: { depth: string, maxChildren: string, verbose: boolean }) => {
     const parsed = parseRecursionOptions(options)
     if (parsed === null) {
       console.error(styles.error('--depth and --max-children must be non-negative integers'))

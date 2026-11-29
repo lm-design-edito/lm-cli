@@ -19,29 +19,32 @@ export type RecursionOptions = {
   maxChildren: number
   /** Extra arguments forwarded verbatim to git. */
   gitArgs: string[]
+  /** Also report directories that are not git repositories. */
+  verbose: boolean
 }
 
 type Ctx = RecursionOptions & { subcommand: string }
 
-/** Registers the `-d/--depth` and `-m/--max-children` options on a command. */
+/** Registers the `-d/--depth`, `-m/--max-children` and `-v/--verbose` options on a command. */
 export function addRecursionOptions (command: Command): Command {
   return command
     .option('-d, --depth <n>', 'recurse n directory levels deep looking for git repositories', '0')
     .option('-m, --max-children <n>', 'skip a directory holding more than n sub directories (0 disables the limit)', '50')
+    .option('-v, --verbose', 'also report directories that are not git repositories', false)
 }
 
 /**
- * Parses and validates the recursion options. Returns `null` when either value
- * is not a non-negative integer.
+ * Parses and validates the recursion options. Returns `null` when either numeric
+ * value is not a non-negative integer.
  */
 export function parseRecursionOptions (
-  options: { depth?: string, maxChildren?: string }
-): { depth: number, maxChildren: number } | null {
+  options: { depth?: string, maxChildren?: string, verbose?: boolean }
+): { depth: number, maxChildren: number, verbose: boolean } | null {
   const depth = Number.parseInt(options.depth ?? '0', 10)
   const maxChildren = Number.parseInt(options.maxChildren ?? '50', 10)
   if (!Number.isInteger(depth) || depth < 0) return null
   if (!Number.isInteger(maxChildren) || maxChildren < 0) return null
-  return { depth, maxChildren }
+  return { depth, maxChildren, verbose: options.verbose ?? false }
 }
 
 /**
@@ -49,10 +52,14 @@ export function parseRecursionOptions (
  * hand, then — when `opts.depth > 0` — recurses into sub directories running the
  * same command in every git repository found. Resolves to the exit code the
  * caller should exit with.
+ *
+ * When `opts.cwd` is not inside a git work tree, nothing runs and nothing prints
+ * unless `opts.verbose` is set — in which case git itself runs and reports it.
  */
 export async function recursiveGitCommand (subcommand: string, opts: RecursionOptions): Promise<number> {
   const ctx: Ctx = { ...opts, subcommand }
-  const rootCode = await runGit(ctx.cwd, ctx)
+  const rootInWorkTree = await isInsideWorkTree(ctx.cwd)
+  const rootCode = (rootInWorkTree || ctx.verbose) ? await runGit(ctx.cwd, ctx) : 0
   if (ctx.depth <= 0) return rootCode
   console.log('')
   await walk(ctx.cwd, 0, ctx)
@@ -73,7 +80,7 @@ async function walk (dir: string, currentDepth: number, ctx: Ctx): Promise<void>
       console.log(`\n${styles.info(rel)}`)
       await runGit(dir, ctx)
       console.log('')
-    } else {
+    } else if (ctx.verbose) {
       console.log(`${styles.info(rel)} ${styles.light('not a git repository')}`)
     }
   }
@@ -139,6 +146,12 @@ function capture (args: string[]): Promise<{ code: number, stdout: string }> {
 async function isRepoRoot (dir: string): Promise<boolean> {
   const { code, stdout } = await capture(['-C', dir, 'rev-parse', '--show-prefix'])
   return code === 0 && stdout.trim() === ''
+}
+
+/** True when `dir` lies anywhere inside a git work tree, root or not. */
+async function isInsideWorkTree (dir: string): Promise<boolean> {
+  const { code, stdout } = await capture(['-C', dir, 'rev-parse', '--is-inside-work-tree'])
+  return code === 0 && stdout.trim() === 'true'
 }
 
 /**
