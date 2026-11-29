@@ -19,10 +19,10 @@ program
       cwd: process.cwd(),
       gitArgs: args ?? [],
       ...parsed,
-      verbose: true
+      all: true
     })
     return process.exit(code)
   })
 
-addRecursionOptions(program, { includeVerbose: false })
+addRecursionOptions(program, { includeAll: false })
 program.parse(process.argv)
