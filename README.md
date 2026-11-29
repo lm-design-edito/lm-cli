@@ -12,6 +12,11 @@ coding conventions, and the root [`../CLAUDE.md`](../CLAUDE.md) for the shared o
 
 # Roadmap
 
+**Pending, not urgent:** a version bump and `npm publish` are owed — `status`/`pull`'s
+default-quiet behavior on non-git directories and `status`'s new `-a/--all` flag
+(`942f836`, `a9719d4`, `9a3d90c`) are committed but still unpublished as of `0.1.17`, the
+version installed globally.
+
 ## Chantiers
 
 Après lm-link. Dans l'ordre.
