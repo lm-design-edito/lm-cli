@@ -44,3 +44,29 @@ If either file is missing, or transpilation fails, the orchestrator logs, skips,
 ### Conventions for hook tsconfigs
 
 Keep these configs modern (they are typechecked by the IDE and would break on TypeScript 7): no `baseUrl` (unused — hooks import only `node:*`), and `"moduleResolution": "bundler"` rather than the deprecated node10 `"Node"`. Mirror `src/tsconfig.json`.
+
+## Changelog
+
+`CHANGELOG.md` is a record of what moved, not documentation. One flat line per change,
+no `### Added` headings:
+
+```
+- added - **command** - very short description of what matters, from a consumer's side
+```
+
+Kind first — `added`, `changed`, `removed`, `fixed` —, then the command by its `src/`
+directory name, in bold, then what changed. Within a version, bullets group added,
+changed, removed, then fixed. A change that never reaches a published install — build
+tooling, templates under `make-template`'s own scaffolding, this file, the repo's
+`README.md` — gets no entry; a shared concern like `_git-recursion` is named by whichever
+commands it changes for, not by its own file.
+
+**Say what it is, not why it is that way.** The flag or behaviour, what it does in a
+clause or two. The rationale, the alternatives considered: that is the commit message's
+job, and `../SESSION.md`'s. A rationale sentence here is the drift to watch for.
+
+**The top section is `[latest]`**, without a number or a date. Entries land in it as the
+work does, the section is reviewed just before a publish, and it is stamped with its
+version when the user has chosen one. Nobody writes a version number the user has not
+chosen. `[latest]` names the version about to go out, not the one on npm — the slight
+abuse is deliberate.
