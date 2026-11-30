@@ -103,16 +103,19 @@ async function walk (dir: string, currentDepth: number, ctx: Ctx): Promise<void>
     .sort((a, b) => a.localeCompare(b))
 
   // Inside a repository, honour .gitignore — drops node_modules, dist, build…
-  // An ignored directory that is itself a repository is kept, though: a workspace
-  // routinely gitignores the very repositories it holds, and those are precisely
-  // what this command is looking for.
+  // An ignored directory is kept, though, when it is itself a repository or
+  // holds one within the depth still left to explore: a workspace routinely
+  // gitignores the very repositories it holds (directly, or inside a plain
+  // organisation folder that is not a repository itself), and those are
+  // precisely what this command is looking for.
   const ignored = await ignoredChildren(dir, childDirs)
   if (ignored.size > 0) {
-    const ignoredNonRepos = new Set<string>()
+    const remainingDepth = ctx.depth - (currentDepth + 1)
+    const ignoredDeadEnds = new Set<string>()
     await Promise.all([...ignored].map(async name => {
-      if (!await isRepoRoot(path.join(dir, name))) ignoredNonRepos.add(name)
+      if (!await reachesRepo(path.join(dir, name), remainingDepth)) ignoredDeadEnds.add(name)
     }))
-    childDirs = childDirs.filter(name => !ignoredNonRepos.has(name))
+    childDirs = childDirs.filter(name => !ignoredDeadEnds.has(name))
   }
 
   if (ctx.maxChildren > 0 && childDirs.length > ctx.maxChildren) {
@@ -150,6 +153,30 @@ function capture (args: string[]): Promise<{ code: number, stdout: string }> {
 async function isRepoRoot (dir: string): Promise<boolean> {
   const { code, stdout } = await capture(['-C', dir, 'rev-parse', '--show-prefix'])
   return code === 0 && stdout.trim() === ''
+}
+
+/**
+ * True when `dir` is a repository root, or holds one within `remainingDepth`
+ * directory levels below it. Lets a plain, gitignored container directory —
+ * an organisation folder holding several repositories, none of them `dir`
+ * itself — be walked through instead of pruned.
+ */
+async function reachesRepo (dir: string, remainingDepth: number): Promise<boolean> {
+  if (await isRepoRoot(dir)) return true
+  if (remainingDepth <= 0) return false
+  let entries: Dirent[]
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true })
+  } catch {
+    return false
+  }
+  const childDirs = entries
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map(entry => entry.name)
+  for (const name of childDirs) {
+    if (await reachesRepo(path.join(dir, name), remainingDepth - 1)) return true
+  }
+  return false
 }
 
 /** True when `dir` lies anywhere inside a git work tree, root or not. */

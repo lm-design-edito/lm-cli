@@ -13,6 +13,10 @@ the churn before `0.1.0` predates real versioning and is left alone.
   reports git's own error instead of nothing.
 - changed - **status** - running outside a git repository, or recursing into a directory
   that is not one, no longer prints anything by default — see `-a, --all` above.
+- fixed - **status, pull** - a gitignored directory that is not itself a repository but
+  holds one within the recursion's remaining depth is explored rather than skipped — an
+  organisation folder gitignored along with the repositories cloned inside it is the case
+  this closes, on top of the single-level fix in `0.1.17`.
 
 ## [0.1.17] — 2026-09-02
 
