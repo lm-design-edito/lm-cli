@@ -7,7 +7,7 @@ The open subjects first, then the longer notes.
 | scope | detail |
 | --- | --- |
 | security | critical severity, low exposure: a CLI parsing its own argv on a workstation |
-| métier | repatriate the business logic into `agnostic/` and `node/` of lm-tools, keep only the CLI shell |
+| métier | repatriate the business logic into `agnostic/` and `node/` of lm-tools, keep only the CLI shell. **To review when the work on the team tools starts**: what moves, from where and in which direction, is decided then |
 | dispatcher | `npx @design-edito/cli <sub> --option` forwards nothing — no `argument('[args...]')`, no `allowExcessArguments`. The workspace works around it with `npx -p` |
 | templates | put `make-template` back on its feet |
 | CMS | automate publication through the in-house CMS — a design phase before a single line, and a good part of the year behind it |
